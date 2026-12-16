@@ -38,10 +38,8 @@ public partial class MainWindow
         //Build UI
         _controller.RaiseCommandReceived += (sender, e) => Present();
         SetDefaultSize((int)_controller.WindowWidth, (int)_controller.WindowHeight);
-        if (_controller.WindowMaximized)
-        {
-            Maximize();
-        }
+        //Docked bar: never maximize (header double-click, WM shortcut, or a saved maximized state)
+        ActionSetEnabled("window.toggle-maximized", false);
         SetTitle(_controller.AppInfo.ShortName);
         SetIconName(_controller.AppInfo.ID);
         _drawingView = DrawingView.Create(this, new DrawingViewController());
@@ -81,6 +79,10 @@ public partial class MainWindow
             }
             else if (e.Pspec.GetName() == "maximized" || e.Pspec.GetName() == "fullscreened")
             {
+                if (IsMaximized())
+                {
+                    Unmaximize();
+                }
                 SetDrawingAreaMargins();
             }
         };
@@ -207,7 +209,7 @@ public partial class MainWindow
     /// <param name="e">EventArgs</param>
     private bool OnClose(Gtk.Window sender, EventArgs e)
     {
-        _controller.SaveWindowSize((uint)DefaultWidth, (uint)DefaultHeight, IsMaximized());
+        _controller.SaveWindowSize((uint)DefaultWidth, (uint)DefaultHeight, false);
         _preferencesController.SaveConfiguration(); // Save configuration in case preferences dialog is opened
         _drawingView.Dispose();
         return false;

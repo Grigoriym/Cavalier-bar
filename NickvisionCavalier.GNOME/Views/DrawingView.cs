@@ -23,7 +23,6 @@ public partial class DrawingView : IDisposable
     [LibraryImport("libGL.so.1", StringMarshalling = StringMarshalling.Utf8)]
     private static partial void glClear(uint mask);
 
-    [Gtk.Connect] private Adw.StatusPage _welcomeStatus;
     [Gtk.Connect] private Gtk.GLArea _glArea;
     [Gtk.Connect] private Gtk.DrawingArea _cairoArea;
 
@@ -33,7 +32,6 @@ public partial class DrawingView : IDisposable
     private readonly GSourceFunc _showGl;
     private readonly GSourceFunc _queueRender;
     private Timer _renderTimer;
-    private bool _showWelcome;
     private GRContext? _ctx;
     private SKImageInfo? _imgInfo;
     private SKSurface? _glSurface;
@@ -45,18 +43,7 @@ public partial class DrawingView : IDisposable
     {
         _disposed = false;
         _controller = controller;
-        _showWelcome = true;
         //Build UI
-        parent.OnNotify += (sender, e) =>
-        {
-            if ((e.Pspec.GetName() == "default-width" || e.Pspec.GetName() == "default-height") && _showWelcome)
-            {
-                parent.GetDefaultSize(out var width, out var height);
-                _welcomeStatus.SetIconName(width < 380 || height < 280 ? "" : "man-dancing");
-            }
-        };
-        parent.GetDefaultSize(out var width, out var height);
-        _welcomeStatus.SetIconName(width < 380 || height < 280 ? "" : "man-dancing");
         if (Environment.GetEnvironmentVariable("CAVALIER_RENDERER")?.ToLower() == "cairo")
         {
             _useCairo = true;
@@ -78,17 +65,9 @@ public partial class DrawingView : IDisposable
         _controller.CAVA.OutputReceived += (sender, sample) =>
         {
             _sample = sample;
-            if (_showWelcome && sample.Any(s => s != 0))
-            {
-                _showWelcome = false;
-            }
             GLib.Functions.IdleAdd(0, () =>
             {
-                if (_showWelcome && GetVisibleChildName() != "welcome")
-                {
-                    SetVisibleChildName("welcome");
-                }
-                if (!_showWelcome && GetVisibleChildName() != (_useCairo ? "cairo" : "gl"))
+                if (GetVisibleChildName() != (_useCairo ? "cairo" : "gl"))
                 {
                     SetVisibleChildName(_useCairo ? "cairo" : "gl");
                 }
